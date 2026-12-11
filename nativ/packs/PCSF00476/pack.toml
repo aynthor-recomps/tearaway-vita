@@ -1,0 +1,12 @@
+# Tearaway (PCSF00476, EU, "Trial & Unlock": the whole game). Only facts about the game (the format: pipeline/packconf.py).
+NAME = "Tearaway"
+TIER = "experimental"
+LANGUAGES = "english_us french german italian spanish portuguese_pt dutch russian polish swedish danish norwegian finnish"
+REGION = "EU"
+MODULES = "libc libgxm_es4 libgpu_es4 libfios2 libscemp4 libsceavplayer"
+RUN_ENV = "RECOMP_DRM_OWNED_ONLY=1"
+
+# EP9000-PCSF00476_00-TEARAWAY0TRIAL00, 1.00
+[versions."1.00"]
+sha256 = "28ce1ae979d925fcec47476df15241f55b7842ce417d153173b2484861890b9b"
+status = "supported"

@@ -1,0 +1,143 @@
+--- a/src/gpu/vulkan/SDL_gpu_vulkan.c	2026-12-11 03:15:24
++++ b/src/gpu/vulkan/SDL_gpu_vulkan.c	2026-12-11 03:15:24
+@@ -785,6 +785,7 @@
+     Uint32 writeStorageTextureCount;
+     // Category 3: uniform buffers
+     Uint32 uniformBufferCount;
++    bool inputAttachments; // framebuffer fetch: a fragment stage's storage textures are input attachments
+ } DescriptorSetLayout;
+ 
+ typedef struct GraphicsPipelineResourceLayoutHashTableKey
+@@ -2612,7 +2613,7 @@
+ 
+     if (usageModeFlags & VULKAN_BUFFER_USAGE_MODE_GRAPHICS_STORAGE_READ) {
+         *stageFlags |= VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+-        *accessMask |= VK_ACCESS_SHADER_READ_BIT;
++        *accessMask |= VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;   /* (nativ: the visibility test's counters are written by fragment shaders) */
+     }
+ 
+     if (usageModeFlags & VULKAN_BUFFER_USAGE_MODE_COMPUTE_STORAGE_READ) {
+@@ -3769,7 +3770,7 @@
+     }
+ 
+     for (Uint32 i = descriptorSetLayout->samplerCount; i < descriptorSetLayout->samplerCount + descriptorSetLayout->storageTextureCount; i += 1) {
+-        descriptorPoolSizes[i].type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // Yes, we are declaring the storage image as a sampled image, because shaders are stupid.
++        descriptorPoolSizes[i].type = descriptorSetLayout->inputAttachments ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // Yes, we are declaring the storage image as a sampled image, because shaders are stupid.
+         descriptorPoolSizes[i].descriptorCount = DESCRIPTOR_POOL_SIZE;
+     }
+ 
+@@ -3902,7 +3903,7 @@
+     for (Uint32 i = samplerCount; i < samplerCount + storageTextureCount; i += 1) {
+         descriptorSetLayoutBindings[i].binding = i;
+         descriptorSetLayoutBindings[i].descriptorCount = 1;
+-        descriptorSetLayoutBindings[i].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // Yes, we are declaring the storage image as a sampled image, because shaders are stupid.
++        descriptorSetLayoutBindings[i].descriptorType = shaderStage == VK_SHADER_STAGE_FRAGMENT_BIT ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // Yes, we are declaring the storage image as a sampled image, because shaders are stupid.
+         descriptorSetLayoutBindings[i].stageFlags = shaderStage;
+         descriptorSetLayoutBindings[i].pImmutableSamplers = NULL;
+     }
+@@ -3964,6 +3965,7 @@
+     layout = SDL_malloc(sizeof(DescriptorSetLayout));
+     layout->descriptorSetLayout = descriptorSetLayout;
+ 
++    layout->inputAttachments = shaderStage == VK_SHADER_STAGE_FRAGMENT_BIT;
+     layout->samplerCount = samplerCount;
+     layout->storageBufferCount = storageBufferCount;
+     layout->storageTextureCount = storageTextureCount;
+@@ -5424,7 +5426,7 @@
+             currentWriteDescriptorSet->sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+             currentWriteDescriptorSet->pNext = NULL;
+             currentWriteDescriptorSet->descriptorCount = 1;
+-            currentWriteDescriptorSet->descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // Yes, we are declaring a storage image as a sampled image, because shaders are stupid.
++            currentWriteDescriptorSet->descriptorType = VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT; // Yes, we are declaring a storage image as a sampled image, because shaders are stupid.
+             currentWriteDescriptorSet->dstArrayElement = 0;
+             currentWriteDescriptorSet->dstBinding = resourceLayout->fragmentSamplerCount + i;
+             currentWriteDescriptorSet->dstSet = commandBuffer->fragmentResourceDescriptorSet;
+@@ -5841,6 +5843,7 @@
+     }
+     if (createinfo->usage & SDL_GPU_TEXTUREUSAGE_COLOR_TARGET) {
+         vkUsageFlags |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
++        if (createinfo->format == SDL_GPU_TEXTUREFORMAT_R32G32_FLOAT) vkUsageFlags |= VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT; // framebuffer fetch
+     }
+     if (createinfo->usage & SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET) {
+         vkUsageFlags |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+@@ -6184,7 +6187,26 @@
+ 
+     return textureSubresource;
+ }
++
++// Framebuffer fetch: every pass with one R32G32_FLOAT colour target may read that target's own pixel, as an input attachment
++// (a fragment shader's storage texture slot: VULKAN_BindFragmentStorageTextures), with a barrier between draws, in the tile.
++static const VkSubpassDependency VULKAN_INTERNAL_FetchDependency = {
++    0, 0,
++    VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
++    VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_INPUT_ATTACHMENT_READ_BIT,
++    VK_DEPENDENCY_BY_REGION_BIT
++};
+ 
++static void VULKAN_INTERNAL_FetchSubpass(bool fetch, VkSubpassDescription *subpass, VkAttachmentReference *color)
++{
++    if (!fetch) {
++        return;
++    }
++    color[0].layout = VK_IMAGE_LAYOUT_GENERAL;
++    subpass->inputAttachmentCount = 1;
++    subpass->pInputAttachments = color;
++}
++
+ static VkRenderPass VULKAN_INTERNAL_CreateRenderPass(
+     VulkanRenderer *renderer,
+     const SDL_GPUColorTargetInfo *colorTargetInfos,
+@@ -6252,6 +6274,8 @@
+     subpass.flags = 0;
+     subpass.inputAttachmentCount = 0;
+     subpass.pInputAttachments = NULL;
++    bool fetchPass = numColorTargets == 1 && resolveReferenceCount == 0 && attachmentDescriptions[0].format == VK_FORMAT_R32G32_SFLOAT && attachmentDescriptions[0].samples == VK_SAMPLE_COUNT_1_BIT;
++    VULKAN_INTERNAL_FetchSubpass(fetchPass, &subpass, colorAttachmentReferences);
+     subpass.colorAttachmentCount = numColorTargets;
+     subpass.pColorAttachments = colorAttachmentReferences;
+     subpass.preserveAttachmentCount = 0;
+@@ -6293,8 +6317,8 @@
+     renderPassCreateInfo.attachmentCount = attachmentDescriptionCount;
+     renderPassCreateInfo.subpassCount = 1;
+     renderPassCreateInfo.pSubpasses = &subpass;
+-    renderPassCreateInfo.dependencyCount = 0;
+-    renderPassCreateInfo.pDependencies = NULL;
++    renderPassCreateInfo.dependencyCount = fetchPass ? 1 : 0;
++    renderPassCreateInfo.pDependencies = fetchPass ? &VULKAN_INTERNAL_FetchDependency : NULL;
+ 
+     vulkanResult = renderer->vkCreateRenderPass(
+         renderer->logicalDevice,
+@@ -6349,6 +6373,8 @@
+     subpass.flags = 0;
+     subpass.inputAttachmentCount = 0;
+     subpass.pInputAttachments = NULL;
++    bool fetchPass = targetInfo.num_color_targets == 1 && attachmentDescriptions[0].format == VK_FORMAT_R32G32_SFLOAT && sampleCount == VK_SAMPLE_COUNT_1_BIT;
++    VULKAN_INTERNAL_FetchSubpass(fetchPass, &subpass, colorAttachmentReferences);
+     subpass.colorAttachmentCount = targetInfo.num_color_targets;
+     subpass.pColorAttachments = colorAttachmentReferences;
+     subpass.preserveAttachmentCount = 0;
+@@ -6385,8 +6411,8 @@
+     renderPassCreateInfo.attachmentCount = attachmentDescriptionCount;
+     renderPassCreateInfo.subpassCount = 1;
+     renderPassCreateInfo.pSubpasses = &subpass;
+-    renderPassCreateInfo.dependencyCount = 0;
+-    renderPassCreateInfo.pDependencies = NULL;
++    renderPassCreateInfo.dependencyCount = fetchPass ? 1 : 0;
++    renderPassCreateInfo.pDependencies = fetchPass ? &VULKAN_INTERNAL_FetchDependency : NULL;
+ 
+     result = renderer->vkCreateRenderPass(
+         renderer->logicalDevice,
+@@ -7779,6 +7805,13 @@
+ {
+     VulkanCommandBuffer *vulkanCommandBuffer = (VulkanCommandBuffer *)commandBuffer;
+ 
++    // what the pass has drawn so far, made readable at the same pixel
++    VkMemoryBarrier barrier = { VK_STRUCTURE_TYPE_MEMORY_BARRIER, NULL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_INPUT_ATTACHMENT_READ_BIT };
++    vulkanCommandBuffer->renderer->vkCmdPipelineBarrier(
++        vulkanCommandBuffer->commandBuffer,
++        VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
++        VK_DEPENDENCY_BY_REGION_BIT, 1, &barrier, 0, NULL, 0, NULL);
++
+     for (Uint32 i = 0; i < numBindings; i += 1) {
+         VulkanTextureContainer *textureContainer = (VulkanTextureContainer *)storageTextures[i];
+ 
