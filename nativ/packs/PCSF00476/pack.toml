@@ -4,9 +4,12 @@ TIER = "experimental"
 LANGUAGES = "english_us french german italian spanish portuguese_pt dutch russian polish swedish danish norwegian finnish"
 REGION = "EU"
 MODULES = "libc libgxm_es4 libgpu_es4 libfios2 libscemp4 libsceavplayer"
-RUN_ENV = "RECOMP_DRM_OWNED_ONLY=1"
+RUN_ENV = "RECOMP_DRM_OWNED_ONLY=1 RECOMP_THOR_MOTION=plain"
 
 # EP9000-PCSF00476_00-TEARAWAY0TRIAL00, 1.00
 [versions."1.00"]
 sha256 = "28ce1ae979d925fcec47476df15241f55b7842ce417d153173b2484861890b9b"
 status = "supported"
+# the bottom screen's "Skip the game's intro" and "Skip the talking" (packs/PCSF00476/hooks.c)
+HOOKS = "0x812b3956:tw_cutscene 0x8100598c:tw_narration 0x81498fec:tw_delays"
+IHOOKS = "0x81000204:tw_slides"

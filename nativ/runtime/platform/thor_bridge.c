@@ -2,8 +2,8 @@
  * screen's felt pad is the Vita's rear panel, and its settings drawer reads and writes the runtime's settings. */
 #if defined(__ANDROID__)
 #include <jni.h>
-#include <stdio.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "settings.h"
 
@@ -12,20 +12,20 @@ void gfx_gpu_render_scale_request(int n);                             /* (gfx_gp
 int gfx_gpu_render_scale_wanted(void);
 void metrics_osd_set(int level);                                     /* (metrics.c: 0 off, 1 the frame rate, 2 everything) */
 int metrics_osd_level(void);
+void window_thor_motion(int gyro, const float v[3], uint64_t ns);    /* (window.c) */
+void overlay_set_away(int on);                                        /* (overlay.cpp: the app off the screen) */
 int overlay_thor_menu(void);                                         /* (overlay.cpp: Select + Start, how many times so far) */
 int overlay_thor_loading(void);                                      /* (overlay.cpp: the loading picture is up) */
 void camera_photo_changed(void);                                     /* (camera.c: read the picture again) */
-void window_thor_motion(int gyro, const float v[3], uint64_t ns);       /* (window.c) */
 void window_thor_shake(void);                                        /* (window.c) */
-void overlay_set_away(int on);                                        /* (overlay.cpp: the app off the screen) */
 void overlay_set_paused(int on);                                      /* (overlay.cpp: the game held, its clock too) */
+void window_thor_trigger(int k, float v);                             /* (window.c: L2 / R2 as the app reads them) */
 
 JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_rearTouch(JNIEnv *env, jclass cls, jint id, jfloat x, jfloat y, jboolean down) {
 	(void)env; (void)cls; window_thor_rear_finger(id, x, y, down);
 }
-JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_motion(JNIEnv *env, jclass cls, jboolean gyro, jfloat x, jfloat y, jfloat z, jlong ns) {
-	(void)env; (void)cls; const float v[3] = {x, y, z}; window_thor_motion(gyro, v, (uint64_t)ns);
-}
+int window_thor_place(void);
+JNIEXPORT jint JNICALL Java_org_projectnativ_thor_ThorBridge_place(JNIEnv *env, jclass cls) { (void)env; (void)cls; return window_thor_place(); }
 JNIEXPORT jint JNICALL Java_org_projectnativ_thor_ThorBridge_getInt(JNIEnv *env, jclass cls, jstring key, jint def) {
 	(void)cls; const char *k = (*env)->GetStringUTFChars(env, key, 0); int v = settings_int(k, def); (*env)->ReleaseStringUTFChars(env, key, k); return v;
 }
@@ -58,11 +58,15 @@ JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_setFps(JNIEnv *env,
 	(void)env; (void)cls; metrics_osd_set(on ? 1 : 0); settings_set_int("osd", on ? 1 : 0); settings_save();
 }
 JNIEXPORT jboolean JNICALL Java_org_projectnativ_thor_ThorBridge_fps(JNIEnv *env, jclass cls) { (void)env; (void)cls; return metrics_osd_level() > 0; }
+JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_setAway(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; overlay_set_away(on); }
 JNIEXPORT jint JNICALL Java_org_projectnativ_thor_ThorBridge_menu(JNIEnv *env, jclass cls) { (void)env; (void)cls; return overlay_thor_menu(); }
+JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_motion(JNIEnv *env, jclass cls, jboolean gyro, jfloat x, jfloat y, jfloat z, jlong ns) {
+	(void)env; (void)cls; const float v[3] = {x, y, z}; window_thor_motion(gyro, v, (uint64_t)ns);
+}
 JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_shake(JNIEnv *env, jclass cls) { (void)env; (void)cls; window_thor_shake(); }
 JNIEXPORT jboolean JNICALL Java_org_projectnativ_thor_ThorBridge_loading(JNIEnv *env, jclass cls) { (void)env; (void)cls; return overlay_thor_loading() != 0; }
 JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_photoChanged(JNIEnv *env, jclass cls) { (void)env; (void)cls; camera_photo_changed(); }
-JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_setAway(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; overlay_set_away(on); }
 /* the drawer open: the game holds still, as the desktop's menu does */
 JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_setPaused(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; overlay_set_paused(on); }
+JNIEXPORT void JNICALL Java_org_projectnativ_thor_ThorBridge_trigger(JNIEnv *env, jclass cls, jint k, jfloat v) { (void)env; (void)cls; window_thor_trigger(k, v); }
 #endif

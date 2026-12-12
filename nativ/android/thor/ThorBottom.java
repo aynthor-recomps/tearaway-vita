@@ -48,6 +48,8 @@ public final class ThorBottom implements DisplayManager.DisplayListener {
         return null;
     }
 
+    /* the app off the screen (Home, sleep): the lower screen goes back to the system */
+
     private void show() {
         Display d = second();
         if (d == null || away) { hide(); return; }

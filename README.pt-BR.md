@@ -8,7 +8,7 @@
 
 [English](README.md) · **Português**
 
-<img src="docs/images/hero.jpg" alt="O jogo no Thor: a Iota no caminho de papel em cima, o painel traseiro em papel rasgado na tela de baixo" width="60%">
+<img src="docs/images/hero.jpg" alt="O jogo no Thor: a Iota no caminho de papel em cima, o painel traseiro na tela de baixo, aceso onde o dedo toca" width="60%">
 
 </div>
 
@@ -31,16 +31,18 @@ Você precisa da sua própria cópia do jogo, **versão europeia** (PCSF00476). 
 
 ## O que é melhor que num emulador
 
-- 🎮 **Código nativo**: o jogo do Vita traduzido para ARM ([Nativ](https://github.com/TheLostPantheon/nativ)). 30 fps, a taxa do próprio jogo.
+- 🎮 **Código nativo**: o jogo do Vita traduzido para ARM ([Nativ](https://github.com/TheLostPantheon/nativ)). 30 fps, a taxa do próprio jogo, ou 60 fps com quadros intermediários (**60 fps** nas configurações).
 - 🖥️ **O dobro da resolução do Vita** na tela de cima, ocupando ela inteira.
-- 📱 **O painel traseiro é a tela de baixo**, papel rasgado no estilo do próprio jogo: enfie os dedos no mundo da Iota. Ou segure **L2** e toque na tela de cima.
+- 📱 **O painel traseiro é a tela de baixo**: toque nela para entrar no mundo da Iota por trás, e uma luz suave segue os seus dedos. Ou segure **L2** e toque na tela de cima.
 - ⏳ **Sem congelamentos longos**: os efeitos são preparados enquanto o jogo carrega e ficam guardados, então cada lugar faz isso uma vez. Se algo precisar esperar, aparece um cenário de papel animado em vez de uma imagem parada.
 - ✋ **Sacuda e incline**: um botão **Shake!** (Sacudir) onde o jogo pede para sacudir, o giroscópio do próprio Thor e **a sua foto** como o rosto no sol.
 - 🌍 **13 idiomas, textos e vozes**, trocados nas configurações, que mudam junto: inglês, francês, alemão, italiano, espanhol, português, holandês, russo, polonês, sueco, dinamarquês, norueguês e finlandês.
-- ⚙️ **Configurações** na tela de baixo: foto, idioma, resolução, nitidez, FPS, volume, vibração.
+- ⏩ **Direto ao ponto**: os cartões de logotipo do início são pulados (um só carregamento), e **Pular as falas** pula os narradores e as cenas.
+- 🎨 **Temas** para a tela de baixo: Automático (pega as cores do jogo lá em cima), Black Piano ou Branco.
+- ⚙️ **Configurações** na tela de baixo, em abas: idioma, volume, tema, vibração, movimento, resolução, nitidez, 60 fps, FPS, os pulos, a sua foto, e uma aba de **Ajuda** com os controles.
 - 📮 **Direto para o jogo**: sem login e sem online.
 
-<img src="docs/images/loading.jpg" alt="Carregando: a Iota corre por uma paisagem de papel e uma carta espera na tela de baixo" width="45%">
+<img src="docs/images/themes.jpg" alt="As configurações da tela de baixo nos três temas: Automático, Black Piano e Branco" width="90%">
 
 ## Modelos do AYN Thor
 
@@ -93,8 +95,9 @@ Ele não tem certificado pago: Ajustes do Sistema → Privacidade e Segurança �
 | L1 / R1 | L / R |
 | Tela de cima | A tela de toque do Vita |
 | Tela de baixo, ou **L2** + tela de cima | O painel traseiro |
-| **Settings** (Configurações), na tela de baixo, ou **Select + Start** | Configurações (o jogo pausa) |
-| **Shake!**, na tela de baixo | Sacode o Vita |
+| A engrenagem na tela de baixo, ou **Select + Start** | Configurações (o jogo pausa) |
+| **Shake!**, na tela de baixo, ou **L2 + R2** | Sacode o Vita |
+| **R2** + um analógico | Inclina o Vita para aquele lado |
 
 ## Créditos e licença
 

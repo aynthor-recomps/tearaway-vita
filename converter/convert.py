@@ -118,7 +118,7 @@ def main():
     env = {**os.environ, "ATIV_DUMP": lib, "NATIV_LIBRARY": lib, "ANDROID_HOME": sdk, "ANDROID_SDK_ROOT": sdk,
            "ANDROID_NDK_HOME": ndk, "JAVA_HOME": java, "ATIV_ANDROID_TOOLCHAIN": os.path.join(kit, "sdl3-android"),
            "ATIV_ANDROID_FFMPEG": os.path.join(kit, "ffmpeg-android", "arm64"), "ATIV_ANDROID_SPIRV_OPT": os.path.join(kit, "spirv-opt-android"),
-           "TARGET": "android"}
+           "TARGET": "android", "VERSION_NAME": "1.1", "VERSION_CODE": "2"}
     vr = lambda *args: run([py, os.path.join(d, "pipeline", "vitarecomp.py"), *args], env=env, cwd=d)
     W = os.path.join(lib, "decrypted", TITLE)
 

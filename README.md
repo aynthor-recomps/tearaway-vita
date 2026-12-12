@@ -8,7 +8,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-<img src="docs/images/hero.jpg" alt="The game on the Thor: Iota on the paper path on top, the rear touch pad as torn paper on the bottom screen" width="60%">
+<img src="docs/images/hero.jpg" alt="The game on the Thor: Iota on the paper path on top, the rear touch pad on the bottom screen, lit where a finger touches it" width="60%">
 
 </div>
 
@@ -31,16 +31,18 @@ You need your own copy of the game, **European version** (PCSF00476). The conver
 
 ## What's better than an emulator
 
-- 🎮 **Native code**: the Vita game translated to ARM ([Nativ](https://github.com/TheLostPantheon/nativ)). 30 fps, the game's own rate.
+- 🎮 **Native code**: the Vita game translated to ARM ([Nativ](https://github.com/TheLostPantheon/nativ)). 30 fps, the game's own rate, or 60 fps with in-between frames (**60 fps** in the settings).
 - 🖥️ **Twice the Vita's resolution** on the top screen, filling all of it.
-- 📱 **The rear touch pad is the bottom screen**, torn paper in the game's own style: poke your fingers into Iota's world. Or hold **L2** and touch the top screen.
+- 📱 **The rear touch pad is the bottom screen**: touch it to reach into Iota's world from behind, and a soft light follows your fingers. Or hold **L2** and touch the top screen.
 - ⏳ **No long freezes**: effects are prepared while the game loads, and kept, so each place does it once. If something must wait, an animated paper scene shows instead of a frozen picture.
 - ✋ **Shake it, tilt it**: a **Shake!** button where the game asks you to shake it, the Thor's own gyro, and **your photo** as the face in the sun.
 - 🌍 **13 languages, text and voices**, changed in the settings, which follow them too: English, French, German, Italian, Spanish, Portuguese, Dutch, Russian, Polish, Swedish, Danish, Norwegian and Finnish.
-- ⚙️ **Settings** on the bottom screen: photo, language, resolution, sharpness, FPS, volume, buzz.
+- ⏩ **Straight in**: the boot's logo cards are skipped (one loading), and **Skip the talking** skips the narrators and the cutscenes.
+- 🎨 **Themes** for the bottom screen: Automatic (it takes the colours of the game on top), Black Piano or White.
+- ⚙️ **Settings** on the bottom screen, in tabs: language, volume, theme, buzz, motion, resolution, sharpness, 60 fps, FPS, the skips, your photo, and a **Help** tab with the controls.
 - 📮 **Straight to playing**: no sign-in, no online.
 
-<img src="docs/images/loading.jpg" alt="Loading: Iota runs along a paper landscape, a letter waits on the bottom screen" width="45%">
+<img src="docs/images/themes.jpg" alt="The bottom screen's settings in its three themes: Automatic, Black Piano and White" width="90%">
 
 ## AYN Thor models
 
@@ -93,8 +95,9 @@ It has no paid certificate: System Settings → Privacy & Security → **Open An
 | L1 / R1 | L / R |
 | Top screen | The Vita's touch screen |
 | Bottom screen, or **L2** + top screen | The rear touch pad |
-| **Settings**, bottom screen, or **Select + Start** | Settings (the game pauses) |
-| **Shake!**, bottom screen | Shakes the Vita |
+| The cog on the bottom screen, or **Select + Start** | Settings (the game pauses) |
+| **Shake!**, bottom screen, or **L2 + R2** | Shakes the Vita |
+| **R2** + a stick | Tilts the Vita that way |
 
 ## Credits and license
 

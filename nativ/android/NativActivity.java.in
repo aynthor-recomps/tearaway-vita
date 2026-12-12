@@ -7,6 +7,8 @@ import android.system.OsConstants;
 import android.util.Log;
 import android.content.pm.ActivityInfo;
 import android.view.View;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -72,12 +74,14 @@ public class NativActivity extends SDLActivity {
         super.onCreate(savedInstanceState);
         immersive(true);
         displayRefresh();
+        org.projectnativ.thor.ThorBridge.top = mSurface;
         thor = new org.projectnativ.thor.ThorBottom(this);
         thor.start();
         org.projectnativ.thor.ThorBottom.pickPhoto = this::pickPhoto;
+        motion = new org.projectnativ.thor.ThorMotion(this);
     }
     private org.projectnativ.thor.ThorBottom thor;
-    private org.projectnativ.thor.Motion motion;
+    private org.projectnativ.thor.ThorMotion motion;
 
     /* the picture the game's camera sees, the player's own: chosen with the system's picker, cut to the camera's 640x480
      * and kept in files/photo as raw RGBA (runtime/media/camera.c reads it) */
@@ -112,15 +116,47 @@ public class NativActivity extends SDLActivity {
         }, "photo").start();
     }
 
-    /* off the screen (Home, the picture picker, sleep): the game holds still, and the lower screen goes back to the system */
+    /* The Thor's L2 and R2, read here as well as by SDL: a trigger pressed on its own (no stick moving) reached SDL only with
+     * the next stick move, so R2's tilt and L2's rear touch began late or not at all. Each is the axis or its button, whichever
+     * says more; the runtime keeps the larger of this and SDL's (window_thor_trigger). */
+    private final float[] trigAxis = new float[2], trigKey = new float[2], trigSent = {-1, -1};
+    private void trigger(int k) {
+        float v = Math.max(trigAxis[k], trigKey[k]);
+        if (v == trigSent[k]) return;
+        trigSent[k] = v;
+        try { org.projectnativ.thor.ThorBridge.trigger(k, v); } catch (UnsatisfiedLinkError e) { trigSent[k] = -1; }
+    }
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if ((e.getSource() & android.view.InputDevice.SOURCE_JOYSTICK) == android.view.InputDevice.SOURCE_JOYSTICK && e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            trigAxis[0] = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
+            trigAxis[1] = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
+            trigger(0); trigger(1);
+        }
+        return super.dispatchGenericMotionEvent(e);
+    }
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int c = e.getKeyCode();
+        if ((c == KeyEvent.KEYCODE_BUTTON_L2 || c == KeyEvent.KEYCODE_BUTTON_R2) && e.getRepeatCount() == 0) {
+            int k = c == KeyEvent.KEYCODE_BUTTON_R2 ? 1 : 0;
+            trigKey[k] = e.getAction() == KeyEvent.ACTION_DOWN ? 1f : 0f;
+            trigger(k);
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    /* off the screen (Home, sleep): the game holds still, and the lower screen goes back to the system */
     @Override
     protected void onStart() {
         super.onStart();
         org.projectnativ.thor.ThorBridge.away(false);
         if (thor != null) thor.away(false);
+        if (motion != null) motion.start();
     }
     @Override
     protected void onStop() {
+        if (motion != null) motion.stop();
         org.projectnativ.thor.ThorBridge.away(true);
         if (thor != null) thor.away(true);
         super.onStop();
@@ -165,13 +201,10 @@ public class NativActivity extends SDLActivity {
     protected void onResume() {
         super.onResume();
         immersive(false);
-        if (motion == null) motion = new org.projectnativ.thor.Motion(this);
-        motion.start();
     }
 
     @Override
     protected void onPause() {
-        if (motion != null) motion.stop();
         super.onPause();
     }
 
@@ -184,10 +217,11 @@ public class NativActivity extends SDLActivity {
     /* SDL asks for the window's orientation after it creates/resizes it; with no SDL_HINT_ORIENTATIONS it chooses
      * FULL_USER, which follows the sensor and turned this port portrait (960x1280) whenever the handheld was held
      * upright -- the 16:9 Vita frame then got fill-cropped to a slice. The manifest says landscape, but this call
-     * runs later and wins, so override it: sensor landscape, both directions, never portrait. */
+     * runs later and wins, so override it: the one landscape, whichever way it is held -- the games that have the Vita
+     * turned on its side are played by turning the Thor, and the picture mustn't turn back. */
     @Override
     public void setOrientationBis(int w, int h, boolean resizable, String hint) {
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
     }
 
     /* the memory images are copied out of the APK once per install of it: an update (a new build, another version of
@@ -212,6 +246,7 @@ public class NativActivity extends SDLActivity {
         return d;
     }
 
+    private boolean assetExists(String name) { try (InputStream in = getAssets().open(name)) { return true; } catch (java.io.IOException e) { return false; } }
     private boolean copyAsset(String name, File dst) {
         if (dst.isFile() && dst.length() > 0) return true;
         try (InputStream in = getAssets().open(name); OutputStream out = new FileOutputStream(dst)) {
@@ -254,14 +289,19 @@ public class NativActivity extends SDLActivity {
     @Override
     protected String[] getArguments() {
         redirectStdio();
-        File images = images();
-        copyAsset("images/" + BASE + ".img", new File(images, BASE + ".img"));
+        /* the game's code and memory images: the converter's, from the player's own copy, in the game's folder (code/);
+         * or, in a build made from a copy of it, inside the app */
+        File code = new File(getFilesDir(), "fs/app0/code");
+        boolean pack = new File(code, "libgame.so").isFile() && !assetExists("images/" + BASE + ".img");
+        if (pack) put("RECOMP_GAME_PACK", new File(code, "libgame.so").getAbsolutePath());
+        File images = pack ? code : images();
+        if (!pack) copyAsset("images/" + BASE + ".img", new File(images, BASE + ".img"));
 
         StringBuilder mods = new StringBuilder();
         for (String m : MODULES) {
             String f = "mod_" + m + ".img";
             File dst = new File(images, f);
-            if (copyAsset("images/" + f, dst)) {
+            if (pack ? dst.isFile() : copyAsset("images/" + f, dst)) {
                 if (mods.length() > 0) mods.append(',');
                 mods.append(dst.getAbsolutePath());
             }

@@ -16,13 +16,17 @@ public final class ThorBridge {
     public static native int renderScale();
     public static native void setFps(boolean on);
     public static native boolean fps();
+    public static native void setAway(boolean on);   /* the app is off the screen */
+    public static void away(boolean on) { if (ready()) setAway(on); }
     public static native int menu();   /* how many times Select + Start asked for the settings */
     public static native void shake();   /* as if the handheld were shaken, for a second */
     public static native boolean loading();   /* the loading picture is up on the game's screen */
     public static native void setPaused(boolean on);
-    public static native void setAway(boolean on);   /* the app is off the screen */
-    public static void away(boolean on) { if (ready()) setAway(on); }
     public static native void photoChanged();   /* the picture the game's camera sees (files/photo) is another */
+    public static native int place();   /* where the player is: 0 a level, 1 the Pod, 2 the Pod's computer (planets, menus), 3 loading */
+    /* the top screen's surface (NativActivity): Adaptive reads its colours */
+    public static volatile android.view.SurfaceView top;
+    public static native void trigger(int k, float v);   /* L2 (0), R2 (1): 0-1, as the app reads them (NativActivity) */
 
     /* the calls before libmain is loaded (or on a build without it) do nothing rather than crash the app */
     static boolean ready() {
